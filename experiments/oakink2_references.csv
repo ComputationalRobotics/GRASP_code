@@ -105,6 +105,7 @@ oakbi_1002_place_inside,unaligned
 oakbi_1003_cut,unaligned
 oakbi_1004_open_gate,unaligned
 oakbi_1005_put_off_alcohol_lamp,unaligned
+oakbi_1006_push_in_drawer,unaligned
 oakbi_1007_write_on_whiteboard,unaligned
 oakbi_1008_cut,unaligned
 oakbi_1009_pour_in_lab,unaligned
@@ -708,6 +709,7 @@ oakbi_422_brush_whiteboard,unaligned
 oakbi_423_write_on_whiteboard,unaligned
 oakbi_424_remove_pencil,unaligned
 oakbi_425_push_in_drawer,unaligned
+oakbi_426_push_in_drawer,unaligned
 oakbi_427_insert_usb,unaligned
 oakbi_428_push_in_drawer,unaligned
 oakbi_429_remove_power_plug,unaligned

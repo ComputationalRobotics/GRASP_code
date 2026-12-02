@@ -37,6 +37,16 @@ from grasp.optim.prior_ar1 import WindowAR1Prior
 from grasp.optim.sampler import GraspSampler
 
 
+# Known limitation: nested-object tasks. In some scenes one object sits inside
+# another (a cap on a lamp, a bulb in a socket, a screw in a nut, a drawer in its
+# cabinet), and their collision geometries already overlap at the first frame.
+# The simulator resolves this overlap with very large contact impulses, so
+# rollouts in these scenes are numerically unstable: identical controls can
+# return NaN in some worlds and finite values in others, and the finite rollouts
+# often launch an object away. The non-finite handling below keeps only finite
+# rollouts, so on these tasks the optimization is more likely to fail, either by
+# stopping on a non-finite executed state or by executing a plan in which an
+# object is launched.
 def _finite_order(costs, candidates=None):
     """Rank only evaluable plans; never let a NaN/Inf win selection."""
     costs = np.asarray(costs, dtype=np.float64)

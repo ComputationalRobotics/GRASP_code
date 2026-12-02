@@ -406,9 +406,7 @@ class GraspSampler:
             raise RuntimeError("initial population has no finite candidates")
         # Rejection sampling from the prior conditioned on evaluability, not
         # cloning survivors. Keep valid incumbents and the fixed simulator N.
-        while invalid.any():
-            if initial_resample_rounds >= 16:
-                raise RuntimeError("could not initialize a finite population after 16 resampling rounds")
+        while invalid.any() and initial_resample_rounds < 16:
             initial_resample_rounds += 1
             keys = jax.random.split(jax.random.fold_in(jax_key, 100000 + initial_resample_rounds), int(num_particles))
             fresh = np.asarray(jax.vmap(
@@ -434,10 +432,23 @@ class GraspSampler:
             log_priors[recovered] = trial_priors[recovered]
             initial_fit_costs[recovered] = self._last_fit_costs[recovered]
             invalid[recovered] = False
+        # A diverged rollout is masked, not fatal: particles still invalid after the
+        # resampling rounds get zero weight, i.e. their slots are refilled uniformly
+        # from the valid ones (one resampling step at weight 0 vs 1).  Filling them
+        # here keeps every tempering weight finite (0 * inf at the first step).
+        initial_cloned = int(invalid.sum())
+        if initial_cloned:
+            src = rng.choice(np.flatnonzero(~invalid), size=initial_cloned)
+            particles[invalid] = particles[src]
+            costs[invalid] = costs[src]
+            log_priors[invalid] = log_priors[src]
+            initial_fit_costs[invalid] = initial_fit_costs[src]
         self._last_fit_costs = initial_fit_costs
         if verbose and initial_invalid:
-            print(f"[finite-candidates] initialization replaced {initial_invalid}/{num_particles} "
-                  f"invalid particles in {initial_resample_rounds} rounds", flush=True)
+            print(f"[finite-candidates] initialization replaced {initial_invalid - initial_cloned}/{num_particles} "
+                  f"invalid particles in {initial_resample_rounds} rounds"
+                  + (f"; {initial_cloned} still invalid, refilled from valid particles" if initial_cloned else ""),
+                  flush=True)
 
         database_positions: list[np.ndarray] = []
         database_costs: list[np.ndarray] = []
@@ -693,6 +704,7 @@ class GraspSampler:
             "invalid_evaluations": int(self._invalid_evaluations),
             "initial_invalid_particles": initial_invalid,
             "initial_resample_rounds": initial_resample_rounds,
+            "initial_cloned_particles": initial_cloned,
             "kernel": kernel_name,
             "temperatures": np.asarray(temperatures, dtype=np.float32),
             "ess_values": np.asarray(ess_values, dtype=np.float32),

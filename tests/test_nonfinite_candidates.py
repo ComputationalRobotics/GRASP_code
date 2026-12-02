@@ -60,11 +60,16 @@ class NonfiniteCandidatesTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'no finite candidates'):
             self.sampler(lambda x: np.full(len(x), np.nan)).run(seed=0, num_particles=8, verbose=False)
 
-    def test_initial_resampling_is_bounded(self):
+    def test_initial_resampling_is_bounded_then_refilled_from_valid(self):
         def cost(x):
             c = np.sum(x*x, axis=1); c[0] = np.nan; return c
-        with self.assertRaisesRegex(RuntimeError, '16 resampling rounds'):
-            self.sampler(cost).run(seed=0, num_particles=8, verbose=False)
+        result = self.sampler(cost).run(seed=0, num_particles=8, max_iterations=1,
+                                        num_mcmc_steps=1, verbose=False)
+        self.assertEqual(result.info['initial_resample_rounds'], 16)
+        self.assertEqual(result.info['initial_cloned_particles'], 1)
+        self.assertTrue(np.isfinite(result.costs).all())
+        self.assertTrue(np.isfinite(result.info['ess_values']).all())
+        self.assertTrue(np.isfinite(result.info['temperatures']).all())
 
     def test_replica_statistics_drop_nan_and_both_infinities(self):
         mean, std = _replica_cost_stats([

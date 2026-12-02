@@ -58,6 +58,8 @@ class Config:
     device: str = "cuda:0"
     # Simulation timing
     sim_dt: float = 0.01  # simulation timestep
+    solver_iterations: int = 0  # MuJoCo solver iterations; 0 keeps the embodiment default (hands 20, humanoids 5)
+    solver_ls_iterations: int = 0  # MuJoCo line-search iterations; 0 keeps the embodiment default (hands 50, humanoids 10)
     ctrl_dt: float = 0.4  # control timestep
     ref_dt: float = 0.02  # reference data timestep
     render_dt: float = 0.02  # rendering timestep

@@ -133,6 +133,10 @@ def setup_mj_model(config: Config) -> mujoco.MjModel:
             2,
         ]  # softer contact for sim2real
         model_cpu.opt.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+    if config.solver_iterations > 0:
+        model_cpu.opt.iterations = int(config.solver_iterations)
+    if config.solver_ls_iterations > 0:
+        model_cpu.opt.ls_iterations = int(config.solver_ls_iterations)
     # MuJoCo 3.7 integrates standalone free bodies with a midpoint rule in the CPU
     # implicit integrators, ignoring dof_armature; MJWarp has no such path. The
     # invdiscrete flag disables it, so the CPU step in setup_env (and any CPU replay
